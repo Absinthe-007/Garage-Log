@@ -131,6 +131,8 @@ a{color:var(--ok)}
 .rcard .rb{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;font-size:14px}
 .rcard .pdf{display:block;padding:28px 12px;text-align:center;font-weight:700}
 .cf{color:var(--ok);border-color:currentColor}.cf.wait{color:var(--amb)}
+a.buyt{color:inherit;text-decoration:underline;text-decoration-color:var(--acc);text-underline-offset:3px}
+a.btn{display:inline-flex;align-items:center;text-decoration:none}
 .banner{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--amb);border-radius:10px;padding:10px 14px;margin:8px 0 12px;font-size:15px}
 .toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
 .toast.on{opacity:1}
@@ -435,8 +437,9 @@ function vUp(v){
     const t=g.reduce((a,u)=>a+(num(u.price)||0)*(num(u.qty)||1),0);
     h+=`<div class="sec"><h2>${lab}</h2><span>${g.length}${t?' · '+money(t):''}</span></div>`;
     h+=g.map(u=>{const link=safeUrl(u.link);const nx=k==='planned'?'ordered':k==='ordered'?'installed':'';
+      const buy=k!=='installed'?(link||'https://www.google.com/search?tbm=shop&q='+encodeURIComponent([u.part,u.store].filter(Boolean).join(' '))):'';
       const m=[u.price!=null&&u.price!==''?money(num(u.price))+(num(u.qty)>1?' × '+u.qty:''):'',u.store,u.date?fd(u.date):''].filter(Boolean).join(' · ');
-      return `<div class="row ${k==='installed'?'':k==='ordered'?'soon':'none'}"><span class="bar"></span><div><h3>${esc(u.part)}</h3><div class="meta">${esc(m)}${link?` · <a href="${esc(link)}" target="_blank" rel="noopener">Product page</a>`:''}</div>${u.notes?`<div class="meta">${esc(u.notes)}</div>`:''}</div><div class="r">${S.ro?'':(nx?`<button class="btn sm" type="button" data-adv="${esc(u.id)}">Mark ${nx}</button>`:'')+`<button class="btn sm" type="button" data-up="${esc(u.id)}">Edit</button>`}</div></div>`}).join('');
+      return `<div class="row ${k==='installed'?'':k==='ordered'?'soon':'none'}"><span class="bar"></span><div><h3>${buy?`<a class="buyt" href="${esc(buy)}" target="_blank" rel="noopener">${esc(u.part)}</a>`:esc(u.part)}</h3><div class="meta">${esc(m)}${link&&!buy?` · <a href="${esc(link)}" target="_blank" rel="noopener">Product page</a>`:''}</div>${u.notes?`<div class="meta">${esc(u.notes)}</div>`:''}</div><div class="r">${buy?`<a class="btn sm pri" href="${esc(buy)}" target="_blank" rel="noopener" aria-label="${link?'Buy':'Find'} ${esc(u.part)}${u.store&&link?' at '+esc(u.store):''}">${link?(u.store?'Buy at '+esc(u.store):'Buy'):'Find it'}</a>`:''}${S.ro?'':(nx?`<button class="btn sm" type="button" data-adv="${esc(u.id)}">Mark ${nx}</button>`:'')+`<button class="btn sm" type="button" data-up="${esc(u.id)}">Edit</button>`}</div></div>`}).join('');
   }
   return h;
 }

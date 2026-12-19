@@ -32,11 +32,26 @@ function sync(incoming) {
     let st;
     try { st = JSON.parse(f.getBlob().getDataAsString()); } catch (x) { st = {}; }
     st = norm(st);
+    mergeInbox(st, f);
     if (incoming) merge(st, norm(incoming));
     st.app = 'garage-log'; st.v = 1; st.exported = Date.now();
     f.setContent(JSON.stringify(st));
     return { ok: true, state: st };
   } finally { lock.releaseLock(); }
+}
+
+// Claude can drop "Garage Log Inbox ....json" files (same format) next to the data file;
+// they're merged here once, then moved to the trash.
+function mergeInbox(st, dataFile) {
+  const parents = dataFile.getParents();
+  if (!parents.hasNext()) return;
+  const files = parents.next().getFiles();
+  while (files.hasNext()) {
+    const g = files.next();
+    if (g.getName().indexOf('Garage Log Inbox') !== 0 || g.isTrashed()) continue;
+    try { merge(st, norm(JSON.parse(g.getBlob().getDataAsString()))); } catch (x) {}
+    g.setTrashed(true);
+  }
 }
 
 function okId(id) { return typeof id === 'string' && /^[A-Za-z0-9_.~:@+-]{1,120}$/.test(id) && id !== '.' && id !== '..'; }
