@@ -204,7 +204,7 @@ const L={st:null,mem:false,
   put(c,id,d){this.st.records[c][id]={id,...d};this.persist();this.sync()},
   upd(c,id,d){this.st.records[c][id]={...(this.st.records[c][id]||{id}),...d};this.persist();this.sync()},
   rm(c,id){delete this.st.records[c][id];this.st.tombs[c+'/'+id]=Date.now();this.persist();this.sync()},
-  changes(){const t=this.st.lastSaved||0;let n=0;for(const c in KEYS)for(const r of Object.values(this.st.records[c]))if((r.upd||0)>t)n++;for(const v of Object.values(this.st.tombs))if(v>t)n++;return n}
+  changes(){if(!this.st)return 0;const t=this.st.lastSaved||0;let n=0;for(const c in KEYS)for(const r of Object.values(this.st.records[c]))if((r.upd||0)>t)n++;for(const v of Object.values(this.st.tombs))if(v>t)n++;return n}
 };
 function offlineStatus(){if(!OFFLINE||!L.st)return;const n=L.changes();
   if(WEB){if(!DS.cfg)return setSync('Not linked to your Google Drive yet',true);if(DS.busy)return setSync('Syncing…');
@@ -214,14 +214,14 @@ function offlineStatus(){if(!OFFLINE||!L.st)return;const n=L.changes();
 const SK='garageLog.sync';
 const DS={cfg:null,busy:false,t:null,last:0,err:'',again:false,
   init(){try{this.cfg=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}
-    const m=(location.hash||'').match(/setup=([A-Za-z0-9_-]+)/);
-    if(m){try{const o=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')));
-      if(/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(o.u)&&typeof o.k==='string'&&/^[A-Za-z0-9]{24,}$/.test(o.k)){this.cfg={u:o.u,k:o.k};try{localStorage.setItem(SK,JSON.stringify(this.cfg))}catch(e){}toast('This device is linked to your Google Drive')}
-      else toast('That setup link doesn’t look right')}catch(e){toast('That setup link doesn’t look right')}
-      try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+    if(/setup=/.test(location.hash||'')){this.link(location.hash);try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
     addEventListener('online',()=>this.now());
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')this.now()});
     setInterval(()=>this.now(),90000);this.now()},
+  link(str){const m=String(str||'').match(/setup=([A-Za-z0-9_-]+)/);let ok=false;
+    if(m){try{const o=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')));
+      if(/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(o.u)&&typeof o.k==='string'&&/^[A-Za-z0-9]{24,}$/.test(o.k)){this.cfg={u:o.u,k:o.k};ok=true;try{localStorage.setItem(SK,JSON.stringify(this.cfg))}catch(e){}}}catch(e){}}
+    toast(ok?'This device is linked to your Google Drive':'That setup link doesn’t look right');if(ok){render();this.now()}return ok},
   forget(){this.cfg=null;try{localStorage.removeItem(SK)}catch(e){}offlineStatus();render()},
   soon(){if(!WEB)return;clearTimeout(this.t);this.t=setTimeout(()=>this.now(),1500)},
   async call(body){const r=await fetch(this.cfg.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,k:this.cfg.k}),redirect:'follow'});
@@ -286,7 +286,7 @@ function renderChips(){
 }
 function renderHero(){
   const v=cur();
-  if(!v){$('#hero').innerHTML=`<div><h2>${S.ready.vehicles?'No vehicles yet':'Loading your garage…'}</h2><div class="sub">${WEB&&!DS.cfg?'Open the setup link from your email on this device to load your garage.':S.ready.vehicles?'Add one to start logging.':''}</div></div>`;$('#sum').innerHTML='';return}
+  if(!v){$('#hero').innerHTML=`<div><h2>${S.ready.vehicles?'No vehicles yet':'Loading your garage…'}</h2><div class="sub">${WEB&&!DS.cfg?'Go to Offline & sync and paste the setup link from your email to load your garage.':S.ready.vehicles?'Add one to start logging.':''}</div></div>`;$('#sum').innerHTML='';return}
   const g=[`<div><b class="num">${fm(num(v.miles))}</b><small>miles${v.milesDate?' · '+esc(fd(v.milesDate)):''}</small></div>`];
   if(isRV(v)||v.hours!=null)g.push(`<div><b class="num">${fm(num(v.hours))}</b><small>generator hours${v.hoursDate?' · '+esc(fd(v.hoursDate)):''}</small></div>`);
   $('#hero').innerHTML=`<div>${(v.photos&&v.photos[0]&&photoSrc(v.photos[0]))?`<img class="vph" alt="${esc(v.short||v.name)}" src="${esc(photoSrc(v.photos[0]))}">`:''}<h2>${esc(v.name)}</h2><div class="sub">${esc([v.engine,v.chassis].filter(Boolean).join(' · '))}</div>${v.vin?`<div class="sub vin">VIN ${esc(v.vin)}</div>`:''}${v.plate?`<div class="plate" role="img" aria-label="Plate ${esc(v.plate)}"><span class="pst">TEXAS</span><span class="pno">${esc(v.plate)}</span>${v.plateType?`<span class="pst pty">${esc(v.plateType)}</span>`:''}</div><small>${esc(v.regExp?'Expires '+fd(v.regExp):'No expiry on file')} · drawn from your plate number</small>`:''}<div class="gauge">${g.join('')}</div></div>
@@ -486,7 +486,7 @@ function render(){
   document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));
   const v=cur();
   $('#fab').hidden=!v||S.ro;
-  $('#view').innerHTML=!v?'':S.tab==='log'?vLog(v):S.tab==='up'?vUp(v):S.tab==='papers'?vPapers(v):S.tab==='costs'?vCosts():S.tab==='sync'?vSync():vDue(v);
+  $('#view').innerHTML=!v?(WEB&&!DS.cfg||S.tab==='sync'?vSync():''):S.tab==='log'?vLog(v):S.tab==='up'?vUp(v):S.tab==='papers'?vPapers(v):S.tab==='costs'?vCosts():S.tab==='sync'?vSync():vDue(v);
 }
 
 // ---------- forms ----------
@@ -561,7 +561,9 @@ function vSync(){
   <p class="status">${esc($('#sync').textContent||'')}</p>
   <p><button class="btn pri" type="button" data-sync="now">Sync now</button></p>
   <details><summary class="note">Unlink this device</summary><p class="note">This device stops syncing. Your garage stays on it and in your Drive. Open the setup link again to relink.</p><p><button class="btn del" type="button" data-sync="forget">Unlink this device</button></p></details>`
-  :`<p>This device isn’t linked yet. Open the setup link from the “Garage log setup link” email on this device, and it links to your Google Drive and loads your garage.</p>`}
+  :`<p>This device isn’t linked yet. Copy the link from your “Garage log setup link” email, paste it here and tap Link. On iPhone, do this inside the app you added to your Home Screen.</p>
+  <label>Setup link<input type="url" id="setuplink" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the link from the email"></label>
+  <p><button class="btn pri" type="button" data-sync="link">Link this device</button></p>`}
   <div class="sec"><h2>Install on this device</h2></div>
   <p class="note">iPhone: in Safari, tap Share, then Add to Home Screen. Mac: in Safari choose File, then Add to Dock; in Chrome click the install icon in the address bar. It then opens like an app and works offline.</p>
   <div class="sec"><h2>Files</h2></div>
@@ -683,6 +685,7 @@ document.addEventListener('click',async e=>{
   if(D.sync==='save'){saveOfflineChanges();return}
   if(D.sync==='now'){DS.now().then(()=>{if(S.tab==='sync'&&!dlg.open)render();toast(DS.err?'Couldn’t sync':'Synced')});return}
   if(D.sync==='forget'){DS.forget();toast('This device is unlinked');return}
+  if(D.sync==='link'){const i=$('#setuplink');if(i&&DS.link(i.value))i.value='';return}
   if(D.sync==='mac'||t.id==='macapp'){macClick();return}
   if(S.ro)return;
   if(D.act==='miles')formMiles();
