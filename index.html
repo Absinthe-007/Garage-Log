@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en" data-mode="web">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Garage log</title>
+<meta name="theme-color" content="#1d4a33">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Garage log">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1410);--ink:light-dark(#14201a,#e6eee8);--mute:light-dark(#5b6b62,#9db0a5);
+--band:light-dark(#1d4a33,#12301f);--bandink:#f1f7f2;--line:light-dark(#dfe7e1,#22332a);--card:light-dark(#f3f7f4,#14201a);
+--acc:#f26b1d;--amb:light-dark(#b97900,#f0b429);--ok:light-dark(#1f7a4a,#5fd39a);--field:light-dark(#ffffff,#0f1a14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:900px;margin:0 auto;padding:0 16px}
+header{background:var(--band);color:var(--bandink);padding:calc(14px + env(safe-area-inset-top)) 0 0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top h1{margin:0;font-size:22px;letter-spacing:.02em;font-weight:600;opacity:.85}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 14px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1.5px solid rgba(255,255,255,.35);background:transparent;color:var(--bandink);border-radius:999px;padding:8px 16px;min-height:44px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--bandink);color:#14201a;border-color:var(--bandink)}
+.chip.add{border-style:dashed}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 16px;align-items:end;padding:6px 0 22px}
+.hero h2{margin:0;font-size:clamp(32px,7vw,50px);line-height:1.02;font-weight:700}
+.hero .sub{opacity:.8;font-size:15px}
+.gauge{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px}
+.gauge div{border-top:2px solid rgba(255,255,255,.3);padding-top:6px}
+.gauge b{display:block;font:700 clamp(34px,8vw,48px)/1 "Barlow Condensed",sans-serif;letter-spacing:.02em}
+.gauge small{opacity:.75;font-size:13px}
+.hero .acts{display:flex;flex-direction:column;gap:8px}
+.btn{border:0;border-radius:10px;padding:10px 16px;min-height:44px;font-weight:600;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.ghost{background:transparent;color:var(--bandink);border:1.5px solid rgba(255,255,255,.4)}
+.btn.sm{min-height:36px;padding:6px 12px;font-size:14px}
+.btn.del{color:var(--acc);background:transparent}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.sum div{background:var(--bg);padding:12px 16px}
+.sum b{display:block;font:700 30px/1 "Barlow Condensed",sans-serif}
+.sum small{color:var(--mute);font-size:13px}
+.sum .o b{color:var(--acc)}.sum .s b{color:var(--amb)}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav.tabs .wrap{display:flex;gap:4px;overflow-x:auto}
+nav.tabs button{flex:none;border:0;background:none;padding:12px 14px;min-height:48px;font-weight:600;color:var(--mute);border-bottom:3px solid transparent}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-color:var(--acc)}
+main{padding:14px 0 100px}
+.note{color:var(--mute);font-size:14px;margin:6px 0 14px}
+.row{display:grid;grid-template-columns:6px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.row .bar{align-self:stretch;border-radius:3px;background:var(--ok)}
+.row.over .bar{background:var(--acc)}.row.soon .bar{background:var(--amb)}.row.none .bar{background:var(--line)}
+.row h3{margin:0;font-size:19px;font-weight:600;line-height:1.2}
+.row .meta{color:var(--mute);font-size:14px}
+.row .when{font-weight:600;font-size:15px}
+.row.over .when{color:var(--acc)}.row.soon .when{color:var(--amb)}
+.row .r{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tag{display:inline-block;font-size:12px;font-weight:600;border:1px solid var(--line);border-radius:999px;padding:1px 8px;margin-left:6px;color:var(--mute);vertical-align:2px}
+.sec{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:22px 0 4px}
+.sec h2{margin:0;font-size:24px}
+.sec span{color:var(--mute);font-size:14px}
+.empty{padding:22px 0;color:var(--mute)}
+.papers{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.paper{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.paper h3{margin:0 0 8px;font-size:22px}
+.paper dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0}
+.paper dt{color:var(--mute);font-size:14px}.paper dd{margin:0;font-weight:500;overflow-wrap:anywhere}
+.paper p{color:var(--mute);font-size:14px;margin:10px 0 0}
+.plate{display:inline-flex;flex-direction:column;align-items:center;margin-top:8px;padding:5px 16px 6px;background:#f4f4ef;color:#1b2a5c;border:3px solid #1b2a5c;border-radius:9px;box-shadow:0 1px 0 #fff inset,0 2px 6px rgba(0,0,0,.25);font-family:Impact,'Arial Narrow Bold','Arial Black',sans-serif;line-height:1}
+.plate .pst{font-size:11px;letter-spacing:.32em;margin-right:-.32em}
+.plate .pno{font-size:30px;letter-spacing:.1em;margin-right:-.1em;margin-top:3px}
+.plate .pty{margin:4px -.32em 0 0;font-size:9px;letter-spacing:.16em}
+.plate+small{display:block;font-size:11px;opacity:.65;margin-top:3px}
+.vin{font-size:13px;letter-spacing:.06em;opacity:.85;margin-top:2px;overflow-wrap:anywhere;user-select:all}
+.vph{display:block;width:100%;max-width:360px;height:150px;object-fit:cover;border-radius:12px;margin:0 0 10px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin:0 0 12px}
+.pgrid figure{margin:0;position:relative}
+.pgrid img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;background:var(--line)}
+.pgrid button{position:absolute;top:6px;right:6px;min-height:34px;min-width:34px;border-radius:17px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:16px;cursor:pointer}
+.fab{position:fixed;right:max(16px,calc(50% - 434px));bottom:18px;z-index:9;box-shadow:0 6px 20px rgba(0,0,0,.25);border-radius:999px;padding:12px 22px;min-height:52px}
+dialog{border:0;border-radius:18px 18px 0 0;padding:0;width:100%;max-width:560px;margin:auto auto 0;background:var(--bg);color:var(--ink);max-height:92vh}
+@media(min-width:700px){dialog{border-radius:18px;margin:auto}}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog form{padding:18px 18px 22px;display:grid;gap:12px}
+dialog h2{margin:0;font-size:26px}
+label{display:grid;gap:4px;font-size:14px;font-weight:600;color:var(--mute)}
+input,select,textarea{font-size:16px;font-weight:400;padding:10px 12px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink);width:100%}
+textarea{min-height:70px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chk{display:flex;align-items:center;gap:10px;color:var(--ink);font-weight:500}
+.chk input{width:22px;min-height:22px}
+.fbtns{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;margin-top:4px}
+.fbtns .r{display:flex;gap:10px;margin-left:auto}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:grid;gap:10px;margin:0}
+legend{font-weight:600;padding:0 6px}
+.status{font-size:14px;color:var(--mute);padding:8px 0 0}
+.status.warn{color:var(--acc)}
+a{color:var(--ok)}
+.sum button{all:unset;display:block;cursor:pointer;border-radius:8px}
+.sum button:focus-visible{outline:3px solid var(--acc);outline-offset:4px}
+.sum button small::after{content:" ›";color:var(--acc);font-weight:700}
+.cfil{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px;scrollbar-width:none}
+.cfil::-webkit-scrollbar{display:none}
+.pill{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 14px;min-height:40px;font-weight:600;color:var(--ink)}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctot{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin:10px 0 4px}
+.ctot b{font:700 clamp(40px,9vw,56px)/1 "Barlow Condensed",sans-serif}
+.ctot span{color:var(--mute)}
+.split{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 4px}
+.split span{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:4px 10px;font-size:14px}
+.split b{font-weight:600}
+.amt{font:600 20px/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.thumbs button{padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);width:48px;height:48px;overflow:hidden;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--mute)}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.rlist{display:grid;gap:14px}
+.rcard{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
+.rcard img{display:block;width:100%;height:auto;background:#fff}
+.rcard .rb{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;font-size:14px}
+.rcard .pdf{display:block;padding:28px 12px;text-align:center;font-weight:700}
+.cf{color:var(--ok);border-color:currentColor}.cf.wait{color:var(--amb)}
+.banner{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--amb);border-radius:10px;padding:10px 14px;margin:8px 0 12px;font-size:15px}
+.toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:520px){.hero{grid-template-columns:minmax(0,1fr)}.hero .acts{flex-direction:row;flex-wrap:wrap}.row{grid-template-columns:6px minmax(0,1fr)}.row .r{grid-column:2;justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top"><h1>Garage log</h1><span id="sync" class="status" style="color:inherit;opacity:.75;padding:0"></span><button class="btn ghost sm" type="button" id="macapp" hidden></button></div>
+    <div class="chips" id="chips" role="toolbar" aria-label="Vehicles"></div>
+    <div class="hero" id="hero"><div><h2>Loading your garage…</h2></div></div>
+  </div>
+</header>
+<div class="sum" id="sum"></div>
+<nav class="tabs" aria-label="Sections"><div class="wrap" role="tablist" id="tabs">
+  <button role="tab" data-t="due" aria-selected="true">Due next</button>
+  <button role="tab" data-t="log" aria-selected="false">Service log</button>
+  <button role="tab" data-t="up" aria-selected="false">Upgrades</button>
+  <button role="tab" data-t="costs" aria-selected="false">Costs</button>
+  <button role="tab" data-t="papers" aria-selected="false">Papers</button>
+  <button role="tab" data-t="sync" aria-selected="false">Offline &amp; sync</button>
+</div></nav>
+<main><div class="wrap" id="view"></div></main>
+<button class="btn pri fab" id="fab" type="button">+ Log service</button>
+<dialog id="dlg"><form id="frm" method="dialog"></form></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="application/json" id="seed"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const todayStr=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const pd=s=>{if(!s)return null;const[y,m,d]=String(s).split('-').map(Number);return y?new Date(y,(m||1)-1,d||1):null};
+const fd=s=>{const d=pd(s);return d?d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):''};
+const addMonths=(s,n)=>{const d=pd(s);if(!d)return null;d.setMonth(d.getMonth()+Number(n));return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const days=s=>{const d=pd(s);if(!d)return null;const t=pd(todayStr());return Math.round((d-t)/864e5)};
+const num=v=>v===''||v==null||isNaN(Number(v))?null:Number(v);
+const fm=v=>v==null?'—':Math.round(v).toLocaleString();
+const money=v=>v==null?'':'$'+Number(v).toLocaleString(undefined,{minimumFractionDigits:v%1?2:0,maximumFractionDigits:2});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
+
+const S={v:[],items:[],logs:[],ups:[],sel:null,tab:'due',db:null,ready:{},ro:false,cy:String(new Date().getFullYear()),cv:'all',assets:null};
+const MODE=document.documentElement.dataset.mode,WEB=MODE==='web',OFFLINE=MODE==='offline'||WEB;
+const KEYS={vehicles:'v',items:'items',logs:'logs',upgrades:'ups'};
+const OPEN='<scr'+'ipt type="application/json" id="seed">',CLOSE='</scr'+'ipt>';
+const okId=id=>typeof id==='string'&&/^[A-Za-z0-9_.~:@+-]{1,120}$/.test(id)&&id!=='.'&&id!=='..';
+function snapshot(){const r={};for(const[c,k]of Object.entries(KEYS))r[c]=S[k].map(x=>({...x}));return{app:'garage-log',v:1,exported:Date.now(),records:r,tombs:OFFLINE&&L.st?{...L.st.tombs}:{}}}
+function parseSync(text){text=String(text||'').trim();if(text.startsWith('<')){const a=text.indexOf(OPEN);if(a<0)throw new Error('no data in that file');const b=text.indexOf(CLOSE,a);text=text.slice(a+OPEN.length,b)}const o=JSON.parse(text);if(!o||o.app!=='garage-log')throw new Error('that isn’t a Garage log file');return o}
+// ---------- offline store (used only in the offline copy) ----------
+const LK='garageLog.offline.v1';
+const L={st:null,mem:false,
+  blank(){const r={};for(const c in KEYS)r[c]={};return{records:r,tombs:{},lastSaved:0}},
+  merge(st,src){
+    for(const c in KEYS)for(const rec of Object.values((src.records||{})[c]||{})){
+      if(!rec||!okId(rec.id))continue;const cur=st.records[c][rec.id],t=st.tombs[c+'/'+rec.id]||0;
+      if((rec.upd||0)<=t&&t)continue;
+      if(!cur||(rec.upd||0)>=(cur.upd||0))st.records[c][rec.id]=rec;}
+    for(const[k,t]of Object.entries(src.tombs||{})){const[c,id]=k.split('/');if(!KEYS[c])continue;if(!(st.tombs[k]>=t))st.tombs[k]=t;const cur=st.records[c][id];if(cur&&(cur.upd||0)<=t)delete st.records[c][id]}
+  },
+  load(){let seed={},loc=null;try{seed=JSON.parse(document.getElementById('seed').textContent||'{}')}catch(e){}
+    try{loc=JSON.parse(localStorage.getItem(LK)||'null')}catch(e){this.mem=true}
+    const st=this.blank();this.merge(st,seed);if(loc){this.merge(st,loc);st.lastSaved=loc.lastSaved||0}else st.lastSaved=seed.exported||0;
+    this.st=st;this.persist();this.sync()},
+  persist(){try{localStorage.setItem(LK,JSON.stringify(this.st))}catch(e){this.mem=true}},
+  sync(){for(const[c,k]of Object.entries(KEYS))S[k]=Object.values(this.st.records[c]);S.v.sort((a,b)=>(a.order??99)-(b.order??99));for(const c in KEYS)S.ready[c]=true;offlineStatus();if(!dlg.open)render()},
+  put(c,id,d){this.st.records[c][id]={id,...d};this.persist();this.sync()},
+  upd(c,id,d){this.st.records[c][id]={...(this.st.records[c][id]||{id}),...d};this.persist();this.sync()},
+  rm(c,id){delete this.st.records[c][id];this.st.tombs[c+'/'+id]=Date.now();this.persist();this.sync()},
+  changes(){const t=this.st.lastSaved||0;let n=0;for(const c in KEYS)for(const r of Object.values(this.st.records[c]))if((r.upd||0)>t)n++;for(const v of Object.values(this.st.tombs))if(v>t)n++;return n}
+};
+function offlineStatus(){if(!OFFLINE||!L.st)return;const n=L.changes();
+  if(WEB){if(!DS.cfg)return setSync('Not linked to your Google Drive yet',true);if(DS.busy)return setSync('Syncing…');
+    if(navigator.onLine===false)return setSync(n?`Offline · ${n} change${n>1?'s':''} will sync when you’re online`:'Offline · everything synced',false);
+    if(DS.err)return setSync('Couldn’t sync: '+DS.err,true);return setSync(n?`${n} change${n>1?'s':''} waiting to sync`:DS.last?'Synced '+new Date(DS.last).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'}):'',n>0)}setSync(L.mem?'Offline copy · this browser can’t keep data, so save changes before closing':n?`Offline copy · ${n} change${n>1?'s':''} not yet saved for sync`:'Offline copy · all changes saved for sync',L.mem||n>0)}
+// ---------- Google Drive sync (web app only) ----------
+const SK='garageLog.sync';
+const DS={cfg:null,busy:false,t:null,last:0,err:'',again:false,
+  init(){try{this.cfg=JSON.parse(localStorage.getItem(SK)||'null')}catch(e){}
+    const m=(location.hash||'').match(/setup=([A-Za-z0-9_-]+)/);
+    if(m){try{const o=JSON.parse(atob(m[1].replace(/-/g,'+').replace(/_/g,'/')));
+      if(/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(o.u)&&typeof o.k==='string'&&/^[A-Za-z0-9]{24,}$/.test(o.k)){this.cfg={u:o.u,k:o.k};try{localStorage.setItem(SK,JSON.stringify(this.cfg))}catch(e){}toast('This device is linked to your Google Drive')}
+      else toast('That setup link doesn’t look right')}catch(e){toast('That setup link doesn’t look right')}
+      try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}}
+    addEventListener('online',()=>this.now());
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')this.now()});
+    setInterval(()=>this.now(),90000);this.now()},
+  forget(){this.cfg=null;try{localStorage.removeItem(SK)}catch(e){}offlineStatus();render()},
+  soon(){if(!WEB)return;clearTimeout(this.t);this.t=setTimeout(()=>this.now(),1500)},
+  async call(body){const r=await fetch(this.cfg.u,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,k:this.cfg.k}),redirect:'follow'});
+    let o;try{o=await r.json()}catch(e){throw new Error('Google didn’t answer')}if(!o||!o.ok)throw new Error((o&&o.error)||'sync refused');return o},
+  async now(){if(!WEB||!this.cfg||!L.st)return;if(this.busy){this.again=true;return}if(navigator.onLine===false){offlineStatus();return}
+    this.busy=true;offlineStatus();const sent=Date.now();
+    try{const o=await this.call({op:'sync',state:{records:L.st.records,tombs:L.st.tombs}});
+      L.merge(L.st,o.state||{});L.st.lastSaved=sent;this.last=Date.now();this.err='';L.persist();L.sync()}
+    catch(e){this.err=String(e&&e.message||e)}
+    finally{this.busy=false;offlineStatus();if(this.again){this.again=false;this.soon()}}},
+  async upload(file){if(!this.cfg)throw new Error('link this device to your Google Drive first');if(navigator.onLine===false)throw new Error('you’re offline, so add it when you’re back online');
+    const img=/^image\//.test(file.type)&&!/gif|svg/.test(file.type);const blob=img?await shrinkImage(file,1800,.85):file;const data=await blobToDataUrl(blob);
+    const o=await this.call({op:'upload',name:file.name||'receipt',type:blob.type||file.type,data:String(data).split(',')[1]});return{id:o.id,contentType:blob.type||file.type,drive:true}},
+  delete:async()=>{}
+};
+try{S.sel=localStorage.getItem('garage.sel');S.tab=localStorage.getItem('garage.tab')||'due'}catch(e){}
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+const cur=()=>S.v.find(v=>v.id===S.sel)||S.v[0];
+const isRV=v=>v&&v.kind==='rv';
+
+// ---------- due math ----------
+function dueOf(it,v){
+  let nm=num(it.dueMiles),nd=it.dueDate||null,nh=num(it.dueHours);
+  const em=num(it.everyMiles),eM=num(it.everyMonths),eh=num(it.everyHours);
+  const lm=num(it.lastMiles),lh=num(it.lastHours);
+  if(nm==null&&em!=null&&lm!=null)nm=lm+em;
+  if(!nd&&eM!=null&&it.lastDate)nd=addMonths(it.lastDate,eM);
+  if(nh==null&&eh!=null&&lh!=null)nh=lh+eh;
+  const noRec=nm==null&&!nd&&nh==null;
+  const ml=nm!=null&&num(v.miles)!=null?nm-num(v.miles):null;
+  const dl=nd?days(nd):null;
+  const hl=nh!=null&&num(v.hours)!=null?nh-num(v.hours):null;
+  let st='ok';
+  if(noRec)st='over';
+  if((ml!=null&&ml<=0)||(dl!=null&&dl<=0)||(hl!=null&&hl<=0))st='over';
+  else if(!noRec&&((ml!=null&&ml<=1000)||(dl!=null&&dl<=30)||(hl!=null&&hl<=15)))st='soon';
+  if(noRec&&it.watch)st='none';
+  const parts=[];
+  if(noRec)parts.push(it.watch?'Check when you can':'No record yet: due now');
+  if(nm!=null)parts.push(ml==null?`at ${fm(nm)} mi`:ml<=0?`${fm(-ml)} mi overdue`:`in ${fm(ml)} mi (${fm(nm)})`);
+  if(nd)parts.push(dl<0?`${fd(nd)}, ${-dl} days ago`:dl===0?'today':`${fd(nd)}`);
+  if(nh!=null)parts.push(hl==null?`at ${fm(nh)} hrs`:hl<=0?`${fm(-hl)} hrs overdue`:`in ${fm(hl)} hrs`);
+  // rank: lower = sooner
+  const r=Math.min(ml!=null?ml/40:1e9,dl!=null?dl:1e9,hl!=null?hl*2:1e9,noRec?(it.watch?5e8:-1):1e9);
+  return{st,txt:parts.join(' · '),r,nm,nd,nh};
+}
+function paperDue(v){
+  const out=[];
+  if(v.regExp){const d=days(v.regExp);out.push({paper:1,job:'Registration renewal',meta:v.plate?'Plate '+v.plate:'',st:d<=0?'over':d<=45?'soon':'ok',txt:d<0?`expired ${fd(v.regExp)}`:`expires ${fd(v.regExp)}`,r:d})}
+  if(v.insEnd){const d=days(v.insEnd);out.push({paper:1,job:'Insurance renewal',meta:[v.insCo,v.insPolicy].filter(Boolean).join(' · '),st:d<=0?'over':d<=30?'soon':'ok',txt:d<0?`term ended ${fd(v.insEnd)}`:`term ends ${fd(v.insEnd)}`,r:d})}
+  return out;
+}
+function dueList(v){
+  const its=S.items.filter(i=>i.vehicleId===v.id&&!i.done).map(i=>({...i,...dueOf(i,v)}));
+  return its.concat(paperDue(v)).sort((a,b)=>a.r-b.r);
+}
+
+// ---------- render ----------
+function renderChips(){
+  $('#chips').innerHTML=S.v.map(v=>`<button class="chip" type="button" data-v="${esc(v.id)}" aria-pressed="${v.id===(cur()||{}).id}">${esc(v.short||v.name)}</button>`).join('')+(S.ro?'':`<button class="chip add" type="button" data-add="1">+ Add vehicle</button>`);
+}
+function renderHero(){
+  const v=cur();
+  if(!v){$('#hero').innerHTML=`<div><h2>${S.ready.vehicles?'No vehicles yet':'Loading your garage…'}</h2><div class="sub">${WEB&&!DS.cfg?'Open the setup link from your email on this device to load your garage.':S.ready.vehicles?'Add one to start logging.':''}</div></div>`;$('#sum').innerHTML='';return}
+  const g=[`<div><b class="num">${fm(num(v.miles))}</b><small>miles${v.milesDate?' · '+esc(fd(v.milesDate)):''}</small></div>`];
+  if(isRV(v)||v.hours!=null)g.push(`<div><b class="num">${fm(num(v.hours))}</b><small>generator hours${v.hoursDate?' · '+esc(fd(v.hoursDate)):''}</small></div>`);
+  $('#hero').innerHTML=`<div>${(v.photos&&v.photos[0]&&photoSrc(v.photos[0]))?`<img class="vph" alt="${esc(v.short||v.name)}" src="${esc(photoSrc(v.photos[0]))}">`:''}<h2>${esc(v.name)}</h2><div class="sub">${esc([v.engine,v.chassis].filter(Boolean).join(' · '))}</div>${v.vin?`<div class="sub vin">VIN ${esc(v.vin)}</div>`:''}${v.plate?`<div class="plate" role="img" aria-label="Plate ${esc(v.plate)}"><span class="pst">TEXAS</span><span class="pno">${esc(v.plate)}</span>${v.plateType?`<span class="pst pty">${esc(v.plateType)}</span>`:''}</div><small>${esc(v.regExp?'Expires '+fd(v.regExp):'No expiry on file')} · drawn from your plate number</small>`:''}<div class="gauge">${g.join('')}</div></div>
+  <div class="acts">${S.ro?'':`<button class="btn pri" type="button" data-act="miles">Update ${isRV(v)?'miles / hours':'mileage'}</button><button class="btn ghost" type="button" data-act="ins">Insurance</button><button class="btn ghost" type="button" data-act="photo">Add photo</button><button class="btn ghost" type="button" data-act="editv">Edit vehicle</button>`}</div>`;
+  const dl=dueList(v),o=dl.filter(x=>x.st==='over').length,s=dl.filter(x=>x.st==='soon').length;
+  const yr=String(new Date().getFullYear()),spent=costRows().filter(c=>c.date.startsWith(yr)).reduce((a,c)=>a+c.amount,0);
+  $('#sum').innerHTML=`<div class="o"><b>${o}</b><small>due now</small></div><div class="s"><b>${s}</b><small>due soon</small></div><div><button type="button" data-costs="1" aria-label="Spent in ${yr}, all vehicles: ${money(spent)||'$0'}. Open the cost list"><b>${money(spent)||'$0'}</b><small>spent in ${yr}, all vehicles</small></button></div>`;
+}
+function rowDue(x){
+  const btns=x.paper||S.ro?'':`<button class="btn sm" type="button" data-done="${esc(x.id)}">Done</button><button class="btn sm" type="button" data-item="${esc(x.id)}" aria-label="Edit ${esc(x.job)}">Edit</button>`;
+  const ev=[x.everyMiles?fm(num(x.everyMiles))+' mi':'',x.everyMonths?x.everyMonths+' mo':'',x.everyHours?x.everyHours+' hrs':''].filter(Boolean).join(' / ');
+  return `<div class="row ${x.st}"><span class="bar"></span><div><h3>${esc(x.job)}${x.diy?'<span class="tag">DIY</span>':''}</h3><div class="when">${esc(x.txt)}</div><div class="meta">${esc([ev?'Every '+ev:'',x.meta,x.notes].filter(Boolean).join(' · '))}</div></div><div class="r">${btns}</div></div>`;
+}
+function vDue(v){
+  const dl=dueList(v);
+  const over=dl.filter(x=>x.st==='over'),soon=dl.filter(x=>x.st==='soon'),rest=dl.filter(x=>x.st==='ok'||x.st==='none');
+  const done=S.items.filter(i=>i.vehicleId===v.id&&i.done);
+  let h='';
+  if(!dl.length)h+=`<p class="empty">Nothing scheduled yet. Add the jobs you want to track.</p>`;
+  if(over.length)h+=`<div class="sec"><h2>Due now</h2><span>${over.length}</span></div>`+over.map(rowDue).join('');
+  if(soon.length)h+=`<div class="sec"><h2>Coming up</h2><span>${soon.length}</span></div>`+soon.map(rowDue).join('');
+  if(rest.length)h+=`<div class="sec"><h2>Later</h2><span>${rest.length}</span></div>`+rest.map(rowDue).join('');
+  if(!S.ro)h+=`<p><button class="btn" type="button" data-item="new">+ Add a job to track</button></p>`;
+  if(done.length)h+=`<details><summary class="note">${done.length} one-time job${done.length>1?'s':''} finished</summary>${done.map(i=>`<div class="row none"><span class="bar"></span><div><h3>${esc(i.job)}</h3><div class="meta">Done ${esc(fd(i.lastDate))}${i.lastMiles?' at '+fm(num(i.lastMiles))+' mi':''}</div></div><div class="r">${S.ro?'':`<button class="btn sm" type="button" data-item="${esc(i.id)}">Edit</button>`}</div></div>`).join('')}</details>`;
+  return h;
+}
+function vLog(v){
+  const ls=S.logs.filter(l=>l.vehicleId===v.id).sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(num(b.miles)||0)-(num(a.miles)||0));
+  if(!ls.length)return `<p class="empty">No service logged yet. Use “Log service” to add the first one.</p>`;
+  const tot=ls.reduce((a,l)=>a+(num(l.cost)||0),0);
+  let h=`<p class="note">${ls.length} entries${tot?' · '+money(tot)+' recorded':''}</p>`,yr='';
+  if(v.carfax){const w=ls.filter(l=>l.carfax==='pending').length;if(w)h=`<div class="banner" id="cfban"><b>${w} entr${w===1?'y is':'ies are'} waiting to go on CARFAX.</b> ${CF.can==='available'&&!S.ro?`Tap Send and Claude signs in to CARFAX, adds ${w===1?'it':'them'} and marks ${w===1?'it':'them'} here. CARFAX may send you a code to OK first.<div style="margin-top:8px"><button class="btn pri sm" type="button" data-cfsend="${esc(v.id)}">Send to CARFAX</button> <span id="cfmsg" class="note"></span></div>`:`Ask Claude in your chat to “add my Garage log entries to CARFAX”. Claude signs in to CARFAX for you (it may need your OK or the code CARFAX sends), adds them, and marks them here.`}</div>`+h}
+  for(const l of ls){
+    const y=(l.date||'').slice(0,4)||'No date';
+    if(y!==yr){yr=y;h+=`<div class="sec"><h2>${esc(y)}</h2></div>`}
+    const m=[fd(l.date),l.miles!=null&&l.miles!==''?fm(num(l.miles))+' mi':'',l.hours!=null&&l.hours!==''?fm(num(l.hours))+' hrs':'',l.where,l.cost!=null&&l.cost!==''?money(num(l.cost)):''].filter(Boolean).join(' · ');
+    const n=rcOf(l).length,cf=v.carfax?(l.carfax==='done'?'<span class="tag cf">On CARFAX</span>':l.carfax==='pending'?'<span class="tag cf wait">CARFAX: waiting</span>':l.carfax==='sent'?'<span class="tag cf wait">CARFAX: sent to Claude</span>':''):'';
+    h+=`<div class="row none"><span class="bar"></span><div><h3>${esc(l.job)}${l.diy?'<span class="tag">DIY</span>':''}${cf}</h3><div class="meta">${esc(m)}</div>${l.notes?`<div class="meta">${esc(l.notes)}</div>`:''}${thumbs({col:'logs',id:l.id,rec:l,title:l.job})}</div><div class="r">${n||!S.ro?`<button class="btn sm" type="button" data-rc="logs:${esc(l.id)}">${n?`Receipts (${n})`:'+ Receipt'}</button>`:''}${S.ro?'':`<button class="btn sm" type="button" data-log="${esc(l.id)}" aria-label="Edit entry">Edit</button>`}</div></div>`;
+  }
+  return h;
+}
+// ---------- CARFAX hand-off ----------
+const CF={api:null,can:'off'};
+function initCarfax(){if(OFFLINE)return;Promise.resolve(self.claude?.use?.('comments')).then(async c=>{if(!c||!c.sendToClaude)return;CF.api=c;try{CF.can=await c.canSendToClaude()}catch(e){CF.can='off'}if(!dlg.open)render()}).catch(()=>{})}
+async function sendCarfax(vid,btn){
+  const v=S.v.find(x=>x.id===vid);const w=S.logs.filter(l=>l.vehicleId===vid&&l.carfax==='pending');if(!v||!w.length||!CF.api)return;
+  const msg=$('#cfmsg');btn.disabled=true;if(msg)msg.textContent='Sending…';
+  try{CF.can=await CF.api.canSendToClaude();if(CF.can!=='available')throw{code:'claude_unavailable'};
+    const lines=w.map(l=>`- ${l.date||'no date'} · ${l.miles!=null?l.miles+' mi':'no miles'} · ${l.job}${l.where?' · '+l.where:''}${l.cost!=null?' · $'+l.cost:''} (Garage log entry ${l.id})`).join('\n');
+    const text=`Add these ${v.name} service entries from my Garage log to my CARFAX Car Care account, then mark them "on CARFAX" in the Garage log:\n${lines}`.slice(0,3900);
+    const anchor=await CF.api.anchorFor($('#cfban')||document.body);
+    await CF.api.sendToClaude({anchor,text});
+    for(const l of w)await upd('logs',l.id,{carfax:'sent'});
+    toast('Sent to Claude');
+  }catch(err){const c=err&&err.code;if(msg)msg.textContent=c==='consent_required'?'Allow the page to send this for you, then tap Send again.':'Couldn’t send it from here. Ask Claude in your chat to add your Garage log entries to CARFAX.';btn.disabled=false}
+}
+// ---------- costs ----------
+function costRows(){
+  const out=[];
+  for(const l of S.logs){const a=num(l.cost);if(a==null||a===0)continue;out.push({col:'logs',id:l.id,rec:l,date:l.date||'',amount:a,title:l.job||'Service',where:l.where||'',vehicleId:l.vehicleId,kind:'Service'})}
+  for(const u of S.ups){if(u.status!=='ordered'&&u.status!=='installed')continue;const p=num(u.price);if(p==null)continue;const a=p*(num(u.qty)||1);out.push({col:'upgrades',id:u.id,rec:u,date:u.date||'',amount:a,title:u.part||'Upgrade',where:u.store||'',vehicleId:u.vehicleId,kind:'Upgrade'})}
+  return out.sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+}
+const vName=id=>{const v=S.v.find(x=>x.id===id);return v?(v.short||v.name):''};
+const rcOf=r=>Array.isArray(r.receipts)?r.receipts.filter(x=>x&&okId(x.id)):[];
+const dId=x=>x.driveId||(x.drive?x.id:'');
+const rUrl=x=>dId(x)?'https://drive.google.com/file/d/'+encodeURIComponent(dId(x))+'/view':'/_blob/'+encodeURIComponent(x.id);
+const rOpen=x=>WEB?!!dId(x):!OFFLINE;
+const isImg=x=>/^image\//.test(x.type||'');
+function thumbs(c){const rs=rcOf(c.rec);
+  const t=rs.slice(0,4).map((x,i)=>`<button type="button" data-rc="${c.col}:${esc(c.id)}" aria-label="Open receipt ${i+1} for ${esc(c.title)}">${isImg(x)&&!OFFLINE?`<img src="${esc(rUrl(x))}" alt="" loading="lazy">`:isImg(x)?'Pic':'PDF'}</button>`).join('');
+  const more=rs.length>4?`<button type="button" data-rc="${c.col}:${esc(c.id)}">+${rs.length-4}</button>`:'';
+  return rs.length?`<div class="thumbs">${t}${more}</div>`:'';}
+function vCosts(){
+  const all=costRows();
+  const years=[...new Set(all.map(c=>(c.date||'').slice(0,4)).filter(Boolean).concat(String(new Date().getFullYear())))].sort().reverse();
+  if(S.cy!=='all'&&!years.includes(S.cy))S.cy=years[0];
+  const vs=S.v.filter(v=>all.some(c=>c.vehicleId===v.id));
+  if(S.cv!=='all'&&!S.v.some(v=>v.id===S.cv))S.cv='all';
+  const rows=all.filter(c=>(S.cy==='all'||(c.date||'').startsWith(S.cy))&&(S.cv==='all'||c.vehicleId===S.cv));
+  const tot=rows.reduce((a,c)=>a+c.amount,0);
+  let h=`<div class="cfil" role="toolbar" aria-label="Year">${years.map(y=>`<button class="pill" type="button" data-cy="${y}" aria-pressed="${S.cy===y}">${y}</button>`).join('')}<button class="pill" type="button" data-cy="all" aria-pressed="${S.cy==='all'}">All years</button></div>`;
+  h+=`<div class="cfil" role="toolbar" aria-label="Vehicle"><button class="pill" type="button" data-cv="all" aria-pressed="${S.cv==='all'}">All vehicles</button>${vs.map(v=>`<button class="pill" type="button" data-cv="${esc(v.id)}" aria-pressed="${S.cv===v.id}">${esc(v.short||v.name)}</button>`).join('')}</div>`;
+  h+=`<div class="ctot"><b>${money(tot)||'$0'}</b><span>${S.cy==='all'?'all years':'spent in '+esc(S.cy)} · ${rows.length} item${rows.length===1?'':'s'}</span></div>`;
+  if(S.cv==='all'&&vs.length>1){const by=vs.map(v=>[v,rows.filter(c=>c.vehicleId===v.id).reduce((a,c)=>a+c.amount,0)]).filter(x=>x[1]);
+    if(by.length)h+=`<div class="split">${by.map(([v,a])=>`<span>${esc(v.short||v.name)} <b>${money(a)}</b></span>`).join('')}</div>`}
+  if(S.cy==='all'){const yt=years.map(y=>[y,all.filter(c=>c.date.startsWith(y)&&(S.cv==='all'||c.vehicleId===S.cv)).reduce((a,c)=>a+c.amount,0)]).filter(x=>x[1]);
+    if(yt.length)h+=`<div class="split">${yt.map(([y,a])=>`<span>${y} <b>${money(a)}</b></span>`).join('')}</div>`}
+  h+=`<p class="note">Every service with a cost and every upgrade you’ve ordered or installed. Entries stay here for good; add a cost to any service log entry and it shows up. Tap Receipts to see or add pictures.</p>`;
+  if(!rows.length)return h+`<p class="empty">Nothing spent ${S.cy==='all'?'yet':'in '+esc(S.cy)}.</p>`;
+  let mo='';
+  for(const c of rows){
+    const m=c.date?pd(c.date).toLocaleDateString(undefined,{month:'long',year:'numeric'}):'No date';
+    if(m!==mo){mo=m;const mt=rows.filter(x=>(x.date?pd(x.date).toLocaleDateString(undefined,{month:'long',year:'numeric'}):'No date')===m).reduce((a,x)=>a+x.amount,0);h+=`<div class="sec"><h2>${esc(m)}</h2><span>${money(mt)}</span></div>`}
+    const n=rcOf(c.rec).length;
+    const meta=[fd(c.date),S.cv==='all'?vName(c.vehicleId):'',c.where,c.kind==='Upgrade'?'Upgrade':''].filter(Boolean).join(' · ');
+    h+=`<div class="row none"><span class="bar"></span><div><h3>${esc(c.title)}</h3><div class="meta">${esc(meta)}</div>${thumbs(c)}</div><div class="r"><span class="amt">${money(c.amount)}</span><button class="btn sm" type="button" data-rc="${c.col}:${esc(c.id)}">${n?`Receipts (${n})`:'+ Receipt'}</button></div></div>`;
+  }
+  return h;
+}
+// ---------- receipts ----------
+const COLK={logs:'logs',upgrades:'ups'};
+function findRec(key){const[col,id]=key.split(':');const k=COLK[col];if(!k)return null;const r=S[k].find(x=>x.id===id);return r?{col,id,r}:null}
+async function getAssets(){if(WEB)return DS;if(OFFLINE)return null;if(S.assets===null)S.assets=await Promise.resolve(self.claude?.use?.('assets')).catch(()=>null)||false;return S.assets||null}
+function openReceipts(key){
+  const f=findRec(key);if(!f)return;const{r}=f;const rs=rcOf(r);
+  const title=r.job||r.part||'Receipts';
+  const list=rs.map(x=>`<div class="rcard">${WEB?(rOpen(x)?`<a class="pdf" href="${esc(rUrl(x))}" target="_blank" rel="noopener">Open ${esc(x.name||'receipt')} in Google Drive</a>`:`<span class="pdf">${esc(x.name||'Receipt')} (open it in the Claude Garage log)</span>`):OFFLINE?`<span class="pdf">${esc(x.name||'Receipt')}</span>`:isImg(x)?`<a href="${esc(rUrl(x))}" target="_blank" rel="noopener"><img src="${esc(rUrl(x))}" alt="Receipt picture: ${esc(x.name||title)}"></a>`:`<a class="pdf" href="${esc(rUrl(x))}" target="_blank" rel="noopener">Open ${esc(x.name||'receipt')} (PDF)</a>`}
+    <div class="rb"><span>${esc(x.name||'Receipt')}${x.added?' · added '+esc(fd(x.added)):''}</span>${S.ro?'':`<button class="btn del sm" type="button" data-rdel="${esc(x.id)}">Remove</button>`}</div></div>`).join('');
+  frm.innerHTML=`<h2>${esc(title)}</h2><p class="note" style="margin:0">${esc([fd(r.date),vName(r.vehicleId),r.where||r.store,num(r.cost)!=null?money(num(r.cost)):''].filter(Boolean).join(' · '))}</p>
+  ${OFFLINE&&!WEB?'<p class="note">Receipt pictures open in the online Garage log. Add new ones there too.</p>':''}${WEB?'<p class="note">New receipts are saved to the Receipts folder in your Google Drive. You need internet to add one.</p>':''}
+  <div class="rlist">${list||'<p class="empty" style="padding:6px 0">No receipts yet.</p>'}</div>
+  ${S.ro||(OFFLINE&&!WEB)?'':`<label>Add receipt pictures or PDFs<input type="file" id="rfile" accept="image/*,application/pdf" multiple></label><p class="status" id="rmsg"></p>`}
+  <div class="fbtns"><div class="r"><button class="btn pri" type="button" id="fcancel">Close</button></div></div>`;
+  frm.dataset.rkey=key;onSave=null;onDel=null;if(!dlg.open)dlg.showModal();
+}
+async function uploadReceipts(files){
+  const a=await getAssets();if(!a)throw new Error('receipt uploads aren’t available in this view');
+  const out=[];
+  for(const file of files){if(!/^image\/|^application\/pdf$/.test(file.type||'')){toast('Skipped '+file.name+': pictures or PDFs only');continue}
+    const r=await a.upload(file);const rec={id:r.id,name:(file.name||'Receipt').slice(0,80),type:r.contentType||file.type,added:todayStr()};if(r.drive)rec.drive=true;out.push(rec)}
+  return out;
+}
+$('#frm').addEventListener('change',async e=>{
+  if(e.target.id!=='rfile'||!e.target.files.length)return;
+  const key=frm.dataset.rkey,f=findRec(key);if(!f)return;const msg=$('#rmsg');
+  e.target.disabled=true;if(msg)msg.textContent='Uploading…';
+  try{const add=await uploadReceipts([...e.target.files]);if(add.length){await upd(f.col,f.id,{receipts:rcOf(f.r).concat(add)});f.r.receipts=rcOf(f.r).concat(add)}toast(add.length?'Receipt saved':'Nothing added');openReceipts(key)}
+  catch(err){if(msg)msg.textContent='Couldn’t upload: '+(err&&err.message||'try again');e.target.disabled=false}
+});
+$('#frm').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-rdel]');if(!b)return;
+  if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to remove';return}
+  const key=frm.dataset.rkey,f=findRec(key);if(!f)return;const id=b.dataset.rdel;b.disabled=true;
+  try{const left=rcOf(f.r).filter(x=>x.id!==id);await upd(f.col,f.id,{receipts:left});f.r.receipts=left;const a=await getAssets();if(a)a.delete(id).catch(()=>{});toast('Receipt removed');openReceipts(key)}
+  catch(err){toast('Couldn’t remove it');b.disabled=false}
+});
+const UST=[['planned','Planned'],['ordered','Ordered'],['installed','Installed']];
+function vUp(v){
+  const us=S.ups.filter(u=>u.vehicleId===v.id);
+  let h=S.ro?'':`<p><button class="btn pri" type="button" data-up="new">+ Add upgrade</button></p>`;
+  if(!us.length)return h+`<p class="empty">No upgrades yet.</p>`;
+  for(const[k,lab]of UST){
+    const g=us.filter(u=>(u.status||'planned')===k).sort((a,b)=>(a.order||0)-(b.order||0)||(a.part||'').localeCompare(b.part||''));
+    if(!g.length)continue;
+    const t=g.reduce((a,u)=>a+(num(u.price)||0)*(num(u.qty)||1),0);
+    h+=`<div class="sec"><h2>${lab}</h2><span>${g.length}${t?' · '+money(t):''}</span></div>`;
+    h+=g.map(u=>{const link=safeUrl(u.link);const nx=k==='planned'?'ordered':k==='ordered'?'installed':'';
+      const m=[u.price!=null&&u.price!==''?money(num(u.price))+(num(u.qty)>1?' × '+u.qty:''):'',u.store,u.date?fd(u.date):''].filter(Boolean).join(' · ');
+      return `<div class="row ${k==='installed'?'':k==='ordered'?'soon':'none'}"><span class="bar"></span><div><h3>${esc(u.part)}</h3><div class="meta">${esc(m)}${link?` · <a href="${esc(link)}" target="_blank" rel="noopener">Product page</a>`:''}</div>${u.notes?`<div class="meta">${esc(u.notes)}</div>`:''}</div><div class="r">${S.ro?'':(nx?`<button class="btn sm" type="button" data-adv="${esc(u.id)}">Mark ${nx}</button>`:'')+`<button class="btn sm" type="button" data-up="${esc(u.id)}">Edit</button>`}</div></div>`}).join('');
+  }
+  return h;
+}
+const photoSrc=p=>String(p).startsWith('data:image/')?p:OFFLINE?'':'/_blob/'+p;
+function shrinkImage(file,max,q){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('could not read the picture')),'image/jpeg',q)};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('could not read the picture'))};im.src=u})}
+function blobToDataUrl(b){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(new Error('could not read the picture'));r.readAsDataURL(b)})}
+function addPhoto(){
+  const v=cur();if(!v)return;
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';inp.multiple=true;
+  inp.onchange=async()=>{
+    const files=[...inp.files];if(!files.length)return;
+    try{
+      let list=[...(v.photos||[])],assets=null;
+      if(!OFFLINE){try{assets=await claude.use('assets')}catch(e){assets=null}}
+      for(const f of files){
+        if(list.length>=(assets?12:6)){toast(assets?'12 photos is the limit':'6 photos is the limit here');break}
+        toast('Adding photo…');
+        if(assets){const b=await shrinkImage(f,1600,.85);const a=await assets.upload(b);list.push(a.id)}
+        else{const b=await shrinkImage(f,720,.7);list.push(await blobToDataUrl(b))}
+      }
+      await upd('vehicles',v.id,{photos:list});render();toast('Photo added');
+    }catch(e){toast('Couldn’t add the photo: '+(e&&e.message||e))}
+  };
+  inp.click();
+}
+async function delPhoto(i){
+  const v=cur();if(!v||!v.photos)return;
+  if(!confirm('Remove this photo?'))return;
+  const list=v.photos.filter((_,k)=>k!==+i);
+  try{await upd('vehicles',v.id,{photos:list});render();toast('Photo removed')}catch(e){toast('Couldn’t remove it')}
+}
+function vPhotos(v){
+  const ph=v.photos||[];
+  return `<div class="paper" style="grid-column:1/-1"><h3>Photos</h3>${ph.length?`<div class="pgrid">${ph.map((p,i)=>!photoSrc(p)?(OFFLINE&&i===0?'<p>Photos show in the online Garage log.</p>':''):`<figure><a href="${esc(photoSrc(p))}" target="_blank" rel="noopener"><img loading="lazy" alt="${esc(v.short||v.name)} photo ${i+1}" src="${esc(photoSrc(p))}"></a>${S.ro?'':`<button type="button" data-pdel="${i}" aria-label="Remove photo">×</button>`}</figure>`).join('')}</div>`:'<p>No photos yet.</p>'}${S.ro?'':`<button class="btn" type="button" data-act="photo">Add photo</button>`}</div>`;
+}
+function vPapers(v){
+  const d=(a,b)=>b?`<dt>${a}</dt><dd>${esc(b)}</dd>`:'';
+  return `<div class="papers">
+  ${vPhotos(v)}
+  <div class="paper"><h3>Registration</h3><dl>${d('Plate',v.plate)}${d('Expires',fd(v.regExp))}${d('VIN',v.vin)}</dl>${!v.plate&&!v.regExp?'<p>Nothing on file yet.</p>':''}${v.regNote?`<p>${esc(v.regNote)}</p>`:''}</div>
+  <div class="paper" id="insCard"><h3>Insurance</h3><dl>${d('Company',v.insCo)}${d('Policy',v.insPolicy)}${d('Term',[fd(v.insStart),fd(v.insEnd)].filter(Boolean).join(' to '))}${v.insPhone?`<dt>Phone</dt><dd><a href="tel:${esc(String(v.insPhone).replace(/[^0-9+]/g,''))}">${esc(v.insPhone)}</a></dd>`:''}</dl>${!v.insCo&&!v.insPolicy?'<p>Nothing on file yet.</p>':''}${v.insNote?`<p>${esc(v.insNote)}</p>`:''}</div>
+  ${v.specs?`<div class="paper"><h3>Specs</h3><p style="color:var(--ink);white-space:pre-line">${esc(v.specs)}</p></div>`:''}
+  </div>${S.ro?'':`<p><button class="btn" type="button" data-act="editv">Edit papers and specs</button></p>`}`;
+}
+function render(){
+  renderChips();renderHero();
+  document.querySelectorAll('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));
+  const v=cur();
+  $('#fab').hidden=!v||S.ro;
+  $('#view').innerHTML=!v?'':S.tab==='log'?vLog(v):S.tab==='up'?vUp(v):S.tab==='papers'?vPapers(v):S.tab==='costs'?vCosts():S.tab==='sync'?vSync():vDue(v);
+}
+
+// ---------- forms ----------
+const dlg=$('#dlg'),frm=$('#frm');
+let onSave=null,onDel=null;
+function F(name,lab,val,type='text',extra=''){return `<label>${lab}<input name="${name}" id="f_${name}" type="${type}" value="${esc(val??'')}" ${type==='number'?'inputmode="decimal" step="any"':''} ${extra}></label>`}
+function open(title,body,save,del){
+  frm.innerHTML=`<h2>${esc(title)}</h2>${body}<div class="fbtns">${del?'<button class="btn del" type="button" id="fdel">Delete</button>':''}<div class="r"><button class="btn" type="button" id="fcancel">Cancel</button><button class="btn pri" type="submit" id="fsave">Save</button></div></div>`;
+  onSave=save;onDel=del;delete frm.dataset.rkey;dlg.showModal();
+  const f=frm.querySelector('input,select,textarea');if(f&&matchMedia('(min-width:700px)').matches)f.focus();
+}
+frm.addEventListener('click',e=>{
+  if(e.target.id==='fcancel')dlg.close();
+  if(e.target.id==='fdel'&&onDel){if(e.target.dataset.sure){dlg.close();onDel()}else{e.target.dataset.sure=1;e.target.textContent='Tap again to delete'}}
+});
+frm.addEventListener('submit',async e=>{
+  e.preventDefault();const fd_=Object.fromEntries(new FormData(frm));
+  frm.querySelectorAll('input[type=checkbox]').forEach(c=>fd_[c.name]=c.checked);
+  const b=$('#fsave');b.disabled=true;
+  try{await onSave(fd_);dlg.close()}catch(err){toast('Couldn’t save: '+(err&&err.message||'try again'))}finally{b.disabled=false}
+});
+const clean=o=>{const r={};for(const[k,v]of Object.entries(o)){if(typeof v==='boolean')r[k]=v;else if(v===''||v==null)r[k]=null;else r[k]=v}return r};
+const numF=(o,ks)=>{for(const k of ks)if(k in o)o[k]=num(o[k]);return o};
+
+async function put(col,id,data){data={...data,upd:Date.now()};delete data.id;if(OFFLINE){L.put(col,id,data);DS.soon();return}if(!S.db)throw new Error('not connected');await S.db.doc(col+'/'+id).set(data)}
+async function upd(col,id,data){data={...data,upd:Date.now()};delete data.id;if(OFFLINE){L.upd(col,id,data);DS.soon();return}if(!S.db)throw new Error('not connected');await S.db.doc(col+'/'+id).update(data)}
+async function rm(col,id){if(OFFLINE){L.rm(col,id);DS.soon();return}if(!S.db)throw new Error('not connected');await S.db.doc(col+'/'+id).delete()}
+// ---------- sync ----------
+let TEMPLATE=null;
+async function importOnline(o){
+  let n=0,d=0;
+  for(const[c,k]of Object.entries(KEYS))for(const rec of Object.values((o.records||{})[c]||{})){
+    if(!rec||!okId(rec.id))continue;const cur=S[k].find(x=>x.id===rec.id);
+    if(!cur||(rec.upd||0)>(cur.upd||0)){const{id,...body}=rec;await S.db.doc(c+'/'+id).set(body);n++}}
+  for(const[key,t]of Object.entries(o.tombs||{})){const[c,id]=key.split('/');if(!KEYS[c]||!okId(id))continue;const cur=S[KEYS[c]].find(x=>x.id===id);if(cur&&(cur.upd||0)<t){await S.db.doc(c+'/'+id).delete();d++}}
+  return{n,d};
+}
+async function downloadOffline(btn){
+  const dl=await self.claude?.use?.('downloads');if(!dl){toast('Downloads aren’t available in this view');return}
+  if(!TEMPLATE){toast('Still getting the app ready, try again in a moment');return}
+  const data=JSON.stringify(snapshot()).replace(/</g,'\\u003c');
+  const html=TEMPLATE.replace(OPEN+CLOSE,OPEN+data+CLOSE).replace('<html lang="en">','<html lang="en" data-mode="offline">');
+  btn.disabled=true;
+  try{await dl.save({filename:'Garage Log Offline.html',data:html});toast('Saved. Open it from your Downloads or move it anywhere.')}
+  catch(e){if(e&&e.code!=='declined')toast('Couldn’t save the file')}finally{btn.disabled=false}
+}
+function saveOfflineChanges(){
+  const o=snapshot();o.from='offline';
+  const blob=new Blob([JSON.stringify(o)],{type:'application/json'});const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='garage-log-changes-'+todayStr()+'.json';document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  if(!WEB){L.st.lastSaved=Date.now();L.persist()}offlineStatus();render();toast(WEB?'File saved to your Downloads':'Changes file saved to your Downloads');
+}
+// ---------- Mac app (installed from the Claude desktop app) ----------
+let DK=null,DKstate='unavailable';
+function drawIcon(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext&&c.getContext('2d');if(!g)return null;
+  g.fillStyle='#1d4a33';g.beginPath();g.roundRect?g.roundRect(0,0,256,256,56):g.rect(0,0,256,256);g.fill();
+  g.lineCap='round';g.lineWidth=22;g.strokeStyle='#f1f7f2';g.beginPath();g.arc(128,150,82,Math.PI*0.85,Math.PI*2.15);g.stroke();
+  g.strokeStyle='#f26b1d';g.beginPath();g.arc(128,150,82,Math.PI*1.85,Math.PI*2.15);g.stroke();
+  g.lineWidth=14;g.strokeStyle='#f1f7f2';g.beginPath();g.moveTo(128,150);g.lineTo(178,100);g.stroke();
+  g.fillStyle='#f1f7f2';g.beginPath();g.arc(128,150,16,0,Math.PI*2);g.fill();return c.toDataURL('image/png')}
+function macButton(){const b=$('#macapp');if(!b)return;const open=DKstate==='installed'&&DK?.install?.open;
+  b.hidden=OFFLINE||!(DKstate==='available'||open);b.textContent=open?'Open Mac app':'Install as Mac app'}
+async function macClick(){if(!DK?.install)return;const open=DKstate==='installed'&&DK.install.open;
+  try{const r=await DK.install[open?'open':'request']();if(r==='installed'){DKstate='installed';toast('Installing. It will appear in your Applications.')}else if(r==='failed'||r==='unavailable')toast('Couldn’t do that from here');macButton()}catch(e){toast('Open this page in the Claude desktop app to install it')}}
+function initDesktop(){Promise.resolve(self.claude?.use?.('desktop')).then(async dk=>{DK=dk;if(!dk)return;
+  if(dk.window){const i=drawIcon();if(i)dk.app.dock.setIcon(i).catch(()=>{});DKstate='inapp';return}
+  try{DKstate=await dk.install.state()}catch(e){}macButton();if(S.tab==='sync'&&!dlg.open)render()}).catch(()=>{})}
+function vSync(){
+  if(WEB){const n=L.changes();return `<div class="sec"><h2>Google Drive sync</h2></div>
+  ${DS.cfg?`<p>This device keeps your garage on it, so it works with no internet. When you’re online, it syncs with your Google Drive by itself, and your other iPhone and Macs pick up the changes.</p>
+  <p class="status">${esc($('#sync').textContent||'')}</p>
+  <p><button class="btn pri" type="button" data-sync="now">Sync now</button></p>
+  <details><summary class="note">Unlink this device</summary><p class="note">This device stops syncing. Your garage stays on it and in your Drive. Open the setup link again to relink.</p><p><button class="btn del" type="button" data-sync="forget">Unlink this device</button></p></details>`
+  :`<p>This device isn’t linked yet. Open the setup link from the “Garage log setup link” email on this device, and it links to your Google Drive and loads your garage.</p>`}
+  <div class="sec"><h2>Install on this device</h2></div>
+  <p class="note">iPhone: in Safari, tap Share, then Add to Home Screen. Mac: in Safari choose File, then Add to Dock; in Chrome click the install icon in the address bar. It then opens like an app and works offline.</p>
+  <div class="sec"><h2>Files</h2></div>
+  <p><button class="btn" type="button" data-sync="save">Save a copy as a file</button></p>
+  <label>Bring in a Garage log file<input type="file" id="syncfile" accept=".json,.html,application/json,text/html"></label>`}
+  if(OFFLINE){const n=L.changes();return `<div class="sec"><h2>Offline copy</h2></div>
+  <p>This copy works with no internet and keeps your changes on this computer. ${n?`<b>${n} change${n>1?'s':''}</b> haven’t been saved for sync yet.`:'Everything is saved for sync.'}</p>
+  <p><button class="btn pri" type="button" data-sync="save">Save changes for sync</button></p>
+  <p class="note">This saves a changes file to your Downloads. When you’re back online, open your Garage log in Claude, go to Offline &amp; sync, and pick that file. If the same item was edited in both places, the newer edit wins.</p>
+  <div class="sec"><h2>Load newer data</h2></div>
+  <p class="note">Pick a changes file or a newer copy of this app to bring its data in here.</p>
+  <label>Choose file<input type="file" id="syncfile" accept=".json,.html,application/json,text/html"></label>`}
+  const mac=DKstate==='inapp'?`<p>You’re in the Mac app. It saves to your account over the internet, so the Garage log on your phone and your other computers stays in step.</p>`
+   :DKstate==='available'||DKstate==='installed'?`<p>Install the Garage log as an app with its own window and Dock icon. It saves to your account, so every computer and your phone stay in step.</p><p><button class="btn pri" type="button" data-sync="mac">${DKstate==='installed'?'Open Mac app':'Install as Mac app'}</button></p>`
+   :`<p>Open this page in the Claude desktop app on your Mac, then choose <b>Install as app</b> from its menu, or use the Install button that shows up here. Do the same on each computer. It saves to your account, so they all stay in step.</p>`;
+  return `<div class="sec"><h2>Mac app</h2></div>${mac}
+  <div class="sec"><h2>Work offline on your Mac</h2></div>
+  <p>Download a copy of this app with all your current data. Open it by double-clicking, even with no internet, and log service, mileage and upgrades there.</p>
+  <p><button class="btn pri" type="button" data-sync="dl">Download offline app</button></p>
+  <p class="note">Keep it in your Google Drive folder or on your Desktop. Download a fresh copy any time to pick up changes made here.</p>
+  <div class="sec"><h2>Bring offline changes in</h2></div>
+  <p class="note">In the offline app, tap “Save changes for sync”. Then pick that file here. Newer edits win, and deletions carry over.</p>
+  <label>Choose changes file<input type="file" id="syncfile" accept=".json,.html,application/json,text/html"></label>
+  <p class="status" id="syncres">${esc(S.syncMsg||'')}</p>`;
+}
+document.addEventListener('change',async e=>{
+  if(e.target.id!=='syncfile'||!e.target.files[0])return;
+  const f=e.target.files[0];let o;
+  try{o=parseSync(await (f.text?f.text():new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsText(f)})))}catch(err){toast('Couldn’t read that file: '+err.message);e.target.value='';return}
+  if(OFFLINE){L.merge(L.st,o);L.persist();L.sync();DS.soon();toast('Data loaded');return}
+  const say=t=>{S.syncMsg=t;const r=$('#syncres');if(r)r.textContent=t};say('Bringing changes in…');
+  try{const{n,d}=await importOnline(o);say(n||d?`Brought in ${n} updated item${n===1?'':'s'}${d?` and ${d} deletion${d===1?'':'s'}`:''}.`:'Nothing new in that file; everything here is already up to date.');toast('Sync done')}
+  catch(err){say('Stopped partway: '+(err&&err.message||'try again'))}
+  e.target.value='';
+});
+
+function formMiles(){
+  const v=cur();
+  open('Update '+(isRV(v)?'miles and hours':'mileage'),`<div class="two">${F('miles','Odometer (miles)',v.miles,'number')}${F('milesDate','As of',todayStr(),'date')}</div>${isRV(v)||v.hours!=null?`<div class="two">${F('hours','Generator hours',v.hours,'number')}${F('hoursDate','As of',todayStr(),'date')}</div>`:''}`,
+  async d=>{const p={miles:num(d.miles),milesDate:d.milesDate||todayStr()};if('hours' in d){p.hours=num(d.hours);p.hoursDate=d.hoursDate||todayStr()}await upd('vehicles',v.id,p);toast('Updated')});
+}
+function formVehicle(v){
+  const n=!v;v=v||{kind:'car'};
+  open(n?'Add a vehicle':'Edit '+(v.short||v.name),`
+  ${F('name','Name','',)}<div class="two">${F('short','Short name (for the tabs)',v.short)}<label>Type<select name="kind" id="f_kind">${[['car','Car or truck'],['rv','Motorhome / RV'],['other','Other']].map(([k,l])=>`<option value="${k}" ${v.kind===k?'selected':''}>${l}</option>`).join('')}</select></label></div>
+  <div class="two">${F('engine','Engine',v.engine)}${F('chassis','Chassis / drivetrain',v.chassis)}</div>
+  <div class="two">${F('miles','Odometer (miles)',v.miles,'number')}${F('hours','Generator hours',v.hours,'number')}</div>
+  <fieldset><legend>Registration</legend><div class="two">${F('plate','Plate',v.plate)}${F('regExp','Expires',v.regExp,'date')}</div>${F('vin','VIN',v.vin)}${F('regNote','Note',v.regNote)}</fieldset>
+  <fieldset><legend>Insurance</legend><div class="two">${F('insCo','Company',v.insCo)}${F('insPolicy','Policy number',v.insPolicy)}</div><div class="two">${F('insStart','Term starts',v.insStart,'date')}${F('insEnd','Term ends',v.insEnd,'date')}</div>${F('insPhone','Claims phone',v.insPhone,'tel')}${F('insNote','Note',v.insNote)}</fieldset>
+  <label class="chk"><input type="checkbox" name="carfax" ${v.carfax?'checked':''}> On my CARFAX Car Care account (new service gets marked to add there)</label>
+  <label>Specs and notes<textarea name="specs" id="f_specs">${esc(v.specs)}</textarea></label>`,
+  async d=>{const o=numF(clean(d),['miles','hours']);if(!o.name)throw new Error('add a name');const id=n?uid():v.id;
+    if(n){o.order=S.v.length;o.milesDate=o.miles!=null?todayStr():null;await put('vehicles',id,o);S.sel=id;remember()}else{if(num(o.miles)!==num(v.miles))o.milesDate=todayStr();if(num(o.hours)!==num(v.hours))o.hoursDate=todayStr();await upd('vehicles',id,o)}toast('Saved')},
+  n?null:async()=>{await rm('vehicles',v.id);S.sel=null;remember();toast('Vehicle removed')});
+  $('#f_name').value=v.name||'';
+}
+function formItem(it){
+  const v=cur(),n=!it;it=it||{};
+  open(n?'Track a new job':'Edit job',`${F('job','Job',it.job)}
+  <div class="two">${F('everyMiles','Every (miles)',it.everyMiles,'number')}${F('everyMonths','Every (months)',it.everyMonths,'number')}</div>
+  ${isRV(v)||it.everyHours?F('everyHours','Every (generator hours)',it.everyHours,'number'):''}
+  <fieldset><legend>Last done</legend><div class="two">${F('lastDate','Date',it.lastDate,'date')}${F('lastMiles','Miles',it.lastMiles,'number')}</div>${isRV(v)?F('lastHours','Generator hours',it.lastHours,'number'):''}</fieldset>
+  <fieldset><legend>Or set a fixed due point</legend><div class="two">${F('dueMiles','Due at miles',it.dueMiles,'number')}${F('dueDate','Due by date',it.dueDate,'date')}</div></fieldset>
+  <label class="chk"><input type="checkbox" name="diy" ${it.diy?'checked':''}> I do this one myself</label>
+  <label class="chk"><input type="checkbox" name="oneOff" ${it.oneOff?'checked':''}> One-time job (drops off once done)</label>
+  <label class="chk"><input type="checkbox" name="watch" ${it.watch?'checked':''}> Just a reminder to check (no set interval)</label>
+  <label>Notes<textarea name="notes" id="f_notes">${esc(it.notes)}</textarea></label>`,
+  async d=>{const o=numF(clean(d),['everyMiles','everyMonths','everyHours','lastMiles','lastHours','dueMiles']);if(!o.job)throw new Error('name the job');
+    if(n){o.vehicleId=v.id;o.done=false;await put('items',uid(),o)}else await upd('items',it.id,o);toast('Saved')},
+  n?null:async()=>{await rm('items',it.id);toast('Removed')});
+}
+function formLog(l,fromItem){
+  const v=cur(),n=!l;l=l||{date:todayStr(),miles:v.miles,hours:isRV(v)?v.hours:null,job:fromItem?fromItem.job:'',diy:fromItem?!!fromItem.diy:false};
+  open(n?(fromItem?'Log: '+fromItem.job:'Log service'):'Edit entry',`${F('job','What was done',l.job)}
+  <div class="two">${F('date','Date',l.date,'date')}${F('miles','Miles',l.miles,'number')}</div>
+  ${isRV(v)?F('hours','Generator hours',l.hours,'number'):''}
+  <div class="two">${F('where','Shop or place',l.where)}${F('cost','Cost ($)',l.cost,'number')}</div>
+  <label class="chk"><input type="checkbox" name="diy" ${l.diy?'checked':''}> Did it myself</label>
+  ${v.carfax?`<label class="chk"><input type="checkbox" name="cfdone" ${l.carfax==='done'?'checked':''}> Already on CARFAX${n?' (leave unticked and Claude can add it for you)':''}</label>`:''}
+  <label>Notes<textarea name="notes" id="f_notes">${esc(l.notes)}</textarea></label>
+  ${n&&(!OFFLINE||WEB)&&!S.ro?`<label>Receipt pictures or PDFs (optional)<input type="file" id="f_rfiles" accept="image/*,application/pdf" multiple></label>`:''}`,
+  async d=>{const cfd=d.cfdone;delete d.cfdone;const o=numF(clean(d),['miles','hours','cost']);if(!o.job)throw new Error('say what was done');
+    if(v.carfax)o.carfax=cfd?'done':(n||l.carfax==='pending'?'pending':(l.carfax||null));
+    const fi=frm.querySelector('#f_rfiles');if(n&&fi&&fi.files.length){$('#fsave').textContent='Uploading…';o.receipts=await uploadReceipts([...fi.files])}
+    if(n){o.vehicleId=v.id;o.created=Date.now();await put('logs',uid(),o);
+      if(fromItem){const p={lastDate:o.date,lastMiles:o.miles,dueMiles:null,dueDate:null};if(isRV(v))p.lastHours=o.hours;if(fromItem.oneOff)p.done=true;await upd('items',fromItem.id,p)}
+      if(o.miles!=null&&o.miles>(num(v.miles)||0))await upd('vehicles',v.id,{miles:o.miles,milesDate:o.date});
+      if(isRV(v)&&o.hours!=null&&o.hours>(num(v.hours)||0))await upd('vehicles',v.id,{hours:o.hours,hoursDate:o.date});
+    }else await upd('logs',l.id,o);toast('Logged')},
+  n?null:async()=>{await rm('logs',l.id);toast('Entry removed')});
+}
+function formUp(u){
+  const v=cur(),n=!u;u=u||{status:'planned'};
+  open(n?'Add an upgrade':'Edit upgrade',`${F('part','Part or upgrade',u.part)}
+  <div class="two"><label>Status<select name="status" id="f_status">${UST.map(([k,l])=>`<option value="${k}" ${u.status===k?'selected':''}>${l}</option>`).join('')}</select></label>${F('date','Date (ordered or installed)',u.date,'date')}</div>
+  <div class="two">${F('price','Price each ($)',u.price,'number')}${F('qty','Quantity',u.qty,'number')}</div>
+  ${F('store','Store',u.store)}${F('link','Link (https://…)',u.link,'url')}
+  <label>Notes<textarea name="notes" id="f_notes">${esc(u.notes)}</textarea></label>`,
+  async d=>{const o=numF(clean(d),['price','qty']);if(!o.part)throw new Error('name the part');if(o.link&&!safeUrl(o.link))throw new Error('links need to start with https://');
+    if(n){o.vehicleId=v.id;await put('upgrades',uid(),o)}else await upd('upgrades',u.id,o);toast('Saved')},
+  n?null:async()=>{await rm('upgrades',u.id);toast('Removed')});
+}
+
+// ---------- events ----------
+function remember(){try{localStorage.setItem('garage.sel',S.sel||'');localStorage.setItem('garage.tab',S.tab)}catch(e){}}
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  const D=t.dataset;
+  if(D.v){S.sel=D.v;remember();render();return}
+  if(D.add){formVehicle(null);return}
+  if(D.act==='ins'){S.tab='papers';remember();render();setTimeout(()=>{const e=document.getElementById('insCard');if(e)e.scrollIntoView({block:'center',behavior:'smooth'})},60);return}
+  if(D.t){S.tab=D.t;remember();render();return}
+  if(D.costs){S.tab='costs';S.cy=String(new Date().getFullYear());S.cv='all';remember();render();$('#tabs').scrollIntoView?.({block:'start'});return}
+  if(D.cy){S.cy=D.cy;render();return}
+  if(D.cv){S.cv=D.cv;render();return}
+  if(D.rc){openReceipts(D.rc);return}
+  if(D.cfsend){sendCarfax(D.cfsend,t);return}
+  if(D.sync==='dl'){downloadOffline(t);return}
+  if(D.sync==='save'){saveOfflineChanges();return}
+  if(D.sync==='now'){DS.now().then(()=>{if(S.tab==='sync'&&!dlg.open)render();toast(DS.err?'Couldn’t sync':'Synced')});return}
+  if(D.sync==='forget'){DS.forget();toast('This device is unlinked');return}
+  if(D.sync==='mac'||t.id==='macapp'){macClick();return}
+  if(S.ro)return;
+  if(D.act==='miles')formMiles();
+  else if(D.act==='photo')addPhoto();
+  else if(D.pdel!=null)delPhoto(D.pdel);
+  else if(D.act==='editv')formVehicle(cur());
+  else if(D.item)formItem(D.item==='new'?null:S.items.find(i=>i.id===D.item));
+  else if(D.done)formLog(null,S.items.find(i=>i.id===D.done));
+  else if(D.log)formLog(S.logs.find(l=>l.id===D.log));
+  else if(D.up)formUp(D.up==='new'?null:S.ups.find(u=>u.id===D.up));
+  else if(D.adv){const u=S.ups.find(x=>x.id===D.adv);const nx=u.status==='ordered'?'installed':'ordered';t.disabled=true;try{await upd('upgrades',u.id,{status:nx,date:todayStr()});toast('Marked '+nx)}catch(err){toast('Couldn’t save');t.disabled=false}}
+  else if(t.id==='fab')formLog(null);
+});
+document.addEventListener('keydown',e=>{
+  if(e.target.closest&&e.target.closest('#tabs')&&(e.key==='ArrowRight'||e.key==='ArrowLeft')){
+    const bs=[...document.querySelectorAll('#tabs button')],i=bs.indexOf(e.target);if(i<0)return;
+    const n=bs[(i+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length];n.focus();n.click();
+  }
+});
+addEventListener('claude:export',e=>{if(S.tab==='costs'){e.detail.setRows('#view',costRows().filter(c=>(S.cy==='all'||c.date.startsWith(S.cy))&&(S.cv==='all'||c.vehicleId===S.cv)).map(c=>({Date:c.date,Vehicle:vName(c.vehicleId),Item:c.title,Type:c.kind,Where:c.where,Amount:c.amount,Receipts:rcOf(c.rec).length})));return}const v=cur();if(!v)return;e.detail.setRows('#view',S.logs.filter(l=>l.vehicleId===v.id).map(l=>({Vehicle:v.name,Date:l.date||'',Miles:l.miles??'',Job:l.job||'',Where:l.where||'',DIY:l.diy?'yes':'',Cost:l.cost??'',Notes:l.notes||''})))});
+
+// ---------- data ----------
+const sync=$('#sync');
+function setSync(t,warn){sync.textContent=t;sync.classList.toggle('warn',!!warn)}
+const H=self.claude?.hot;
+function start(prev){
+  if(prev&&prev.sel){S.sel=prev.sel;S.tab=prev.tab||S.tab}
+  H?.snapshot?.(()=>({sel:S.sel,tab:S.tab}));
+  render();
+  if(OFFLINE){L.load();if(WEB){DS.init();if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{})}return}
+  initDesktop();initCarfax();
+  if(typeof fetch==='function')fetch('index.html').then(r=>r.ok?r.text():null).then(t=>{if(t&&t.includes(OPEN+CLOSE))TEMPLATE=t}).catch(()=>{});
+  setSync('Connecting…');
+  const timer=setTimeout(()=>setSync('Can’t reach your saved data yet',true),10000);
+  Promise.resolve(self.claude?.use?.('db')).then(db=>{
+    if(!db){clearTimeout(timer);S.ro=true;setSync('Saved data isn’t available here. Open this page in Claude, signed in.',true);render();return}
+    S.db=db;
+    const map={vehicles:'v',items:'items',logs:'logs',upgrades:'ups'};
+    for(const[col,key]of Object.entries(map)){
+      db.collection(col).onSnapshot(snap=>{
+        S[key]=snap.docs.map(d=>({id:d.id,...d.data()}));
+        if(col==='vehicles')S.v.sort((a,b)=>(a.order??99)-(b.order??99));
+        if(!snap.metadata.fromCache){S.ready[col]=true;if(Object.keys(map).every(c=>S.ready[c])){clearTimeout(timer);setSync('')}}
+        if(dlg.open)return; // don't redraw under an open form
+        render();
+      },err=>{clearTimeout(timer);setSync(err.code==='revoked'?'Saved data was disconnected':'Couldn’t load '+col,true);if(err.code==='invalid_argument'||err.code==='not_granted'){S.ro=true;render()}});
+    }
+  }).catch(()=>{clearTimeout(timer);S.ro=true;setSync('Saved data isn’t available here',true);render()});
+}
+dlg.addEventListener('close',()=>render());
+H?.ready?H.ready(start):start(H?.data??{});
+}
+</script>
+</body>
+</html>
