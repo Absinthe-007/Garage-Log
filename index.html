@@ -126,6 +126,9 @@ a{color:var(--ok)}
 .thumbs button{padding:0;border:1px solid var(--line);border-radius:8px;background:var(--card);width:48px;height:48px;overflow:hidden;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--mute)}
 .thumbs img{width:100%;height:100%;object-fit:cover;display:block}
 .rlist{display:grid;gap:14px}
+.icard{display:block;width:100%;margin-top:12px;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;cursor:zoom-in}
+.icard img{display:block;width:100%;height:auto}
+.ibig{display:block;width:100%;height:auto;border-radius:10px;background:#fff}
 .rcard{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
 .rcard img{display:block;width:100%;height:auto;background:#fff}
 .rcard .rb{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;font-size:14px}
@@ -475,12 +478,40 @@ function vPhotos(v){
   const ph=v.photos||[];
   return `<div class="paper" style="grid-column:1/-1"><h3>Photos</h3>${ph.length?`<div class="pgrid">${ph.map((p,i)=>!photoSrc(p)?(OFFLINE&&i===0?'<p>Photos show in the online Garage log.</p>':''):`<figure><a href="${esc(photoSrc(p))}" target="_blank" rel="noopener"><img loading="lazy" alt="${esc(v.short||v.name)} photo ${i+1}" src="${esc(photoSrc(p))}"></a>${S.ro?'':`<button type="button" data-pdel="${i}" aria-label="Remove photo">×</button>`}</figure>`).join('')}</div>`:'<p>No photos yet.</p>'}${S.ro?'':`<button class="btn" type="button" data-act="photo">Add photo</button>`}</div>`;
 }
+const icSrc=c=>c&&typeof c.src==='string'&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(c.src)?c.src:'';
+function insCardHtml(v){
+  const c=v.insCard,src=icSrc(c);
+  return (src?`<button type="button" class="icard" data-icard="1" aria-label="Open the insurance card for ${esc(v.short||v.name)}"><img src="${esc(src)}" alt="Insurance ID card for ${esc(v.short||v.name)}"></button><p>Insurance ID card${c.added?' · added '+esc(fd(c.added)):''}. Tap it to show it full size.</p>`:'')
+   +(S.ro?'':`<p><button class="btn sm" type="button" data-act="inscard">${src?'Replace card picture':'Add a picture of the insurance card'}</button></p>`);
+}
+function openInsCard(){
+  const v=cur();if(!v)return;const c=v.insCard,src=icSrc(c);if(!src)return;
+  const dl=c.driveId&&/^[A-Za-z0-9_-]{10,80}$/.test(c.driveId)?'https://drive.google.com/file/d/'+c.driveId+'/view':'';
+  frm.innerHTML=`<h2>${esc(v.short||v.name)} insurance card</h2><img class="ibig" src="${esc(src)}" alt="Insurance ID card for ${esc(v.short||v.name)}">
+  <p class="note">${esc([v.insCo,v.insPolicy?'Policy '+v.insPolicy:'',[fd(v.insStart),fd(v.insEnd)].filter(Boolean).join(' to ')].filter(Boolean).join(' · '))}</p>
+  ${dl&&!OFFLINE||dl&&WEB?`<p><a href="${esc(dl)}" target="_blank" rel="noopener">Open the copy in Google Drive</a></p>`:''}
+  <div class="fbtns">${S.ro?'':'<button class="btn del" type="button" id="icdel">Remove</button>'}<div class="r"><button class="btn pri" type="button" id="fcancel">Close</button></div></div>`;
+  onSave=null;onDel=null;if(!dlg.open)dlg.showModal();
+}
+function addInsCard(){
+  const v=cur();if(!v)return;
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  inp.onchange=async()=>{const f=inp.files&&inp.files[0];if(!f)return;
+    try{toast('Adding the card…');const b=await shrinkImage(f,1500,.8);const src=await blobToDataUrl(b);
+      await upd('vehicles',v.id,{insCard:{src,name:f.name||'Insurance card',added:new Date().toISOString().slice(0,10)}});render();toast('Card added')}
+    catch(e){toast('Couldn’t add the card: '+(e&&e.message||e))}};
+  inp.click();
+}
+async function delInsCard(){
+  const v=cur();if(!v||!v.insCard)return;if(!confirm('Remove the insurance card picture?'))return;
+  try{await upd('vehicles',v.id,{insCard:null});dlg.close();render();toast('Card removed')}catch(e){toast('Couldn’t remove it')}
+}
 function vPapers(v){
   const d=(a,b)=>b?`<dt>${a}</dt><dd>${esc(b)}</dd>`:'';
   return `<div class="papers">
   ${vPhotos(v)}
   <div class="paper"><h3>Registration</h3><dl>${d('Plate',v.plate)}${d('Expires',fd(v.regExp))}${d('VIN',v.vin)}</dl>${!v.plate&&!v.regExp?'<p>Nothing on file yet.</p>':''}${v.regNote?`<p>${esc(v.regNote)}</p>`:''}</div>
-  <div class="paper" id="insCard"><h3>Insurance</h3><dl>${d('Company',v.insCo)}${d('Policy',v.insPolicy)}${d('Term',[fd(v.insStart),fd(v.insEnd)].filter(Boolean).join(' to '))}${v.insPhone?`<dt>Phone</dt><dd><a href="tel:${esc(String(v.insPhone).replace(/[^0-9+]/g,''))}">${esc(v.insPhone)}</a></dd>`:''}</dl>${!v.insCo&&!v.insPolicy?'<p>Nothing on file yet.</p>':''}${v.insNote?`<p>${esc(v.insNote)}</p>`:''}</div>
+  <div class="paper" id="insCard"><h3>Insurance</h3><dl>${d('Company',v.insCo)}${d('Policy',v.insPolicy)}${d('Term',[fd(v.insStart),fd(v.insEnd)].filter(Boolean).join(' to '))}${v.insPhone?`<dt>Phone</dt><dd><a href="tel:${esc(String(v.insPhone).replace(/[^0-9+]/g,''))}">${esc(v.insPhone)}</a></dd>`:''}</dl>${!v.insCo&&!v.insPolicy?'<p>Nothing on file yet.</p>':''}${v.insNote?`<p>${esc(v.insNote)}</p>`:''}${insCardHtml(v)}</div>
   ${v.specs?`<div class="paper"><h3>Specs</h3><p style="color:var(--ink);white-space:pre-line">${esc(v.specs)}</p></div>`:''}
   </div>${S.ro?'':`<p><button class="btn" type="button" data-act="editv">Edit papers and specs</button></p>`}`;
 }
@@ -677,12 +708,14 @@ document.addEventListener('click',async e=>{
   const D=t.dataset;
   if(D.v){S.sel=D.v;remember();render();return}
   if(D.add){formVehicle(null);return}
-  if(D.act==='ins'){S.tab='papers';remember();render();setTimeout(()=>{const e=document.getElementById('insCard');if(e)e.scrollIntoView({block:'center',behavior:'smooth'})},60);return}
+  if(D.act==='ins'){S.tab='papers';remember();render();setTimeout(()=>{const e=document.getElementById('insCard');if(e)e.scrollIntoView?.({block:'center',behavior:'smooth'})},60);return}
   if(D.t){S.tab=D.t;remember();render();return}
   if(D.costs){S.tab='costs';S.cy=String(new Date().getFullYear());S.cv='all';remember();render();$('#tabs').scrollIntoView?.({block:'start'});return}
   if(D.cy){S.cy=D.cy;render();return}
   if(D.cv){S.cv=D.cv;render();return}
   if(D.rc){openReceipts(D.rc);return}
+  if(D.icard){openInsCard();return}
+  if(t.id==='icdel'){delInsCard();return}
   if(D.cfsend){sendCarfax(D.cfsend,t);return}
   if(D.sync==='dl'){downloadOffline(t);return}
   if(D.sync==='save'){saveOfflineChanges();return}
@@ -693,6 +726,7 @@ document.addEventListener('click',async e=>{
   if(S.ro)return;
   if(D.act==='miles')formMiles();
   else if(D.act==='photo')addPhoto();
+  else if(D.act==='inscard')addInsCard();
   else if(D.pdel!=null)delPhoto(D.pdel);
   else if(D.act==='editv')formVehicle(cur());
   else if(D.item)formItem(D.item==='new'?null:S.items.find(i=>i.id===D.item));
